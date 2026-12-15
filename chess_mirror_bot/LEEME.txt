@@ -1,0 +1,79 @@
+ChessMirror AI - Bot de ajedrez adaptativo
+==========================================
+
+INSTALACION
+-----------
+1. Descarga Stockfish de https://stockfishchess.org/download/ y copia el ejecutable
+   dentro de esta carpeta (o indica su ruta desde la interfaz, boton "Ajustes").
+2. Instala dependencias:   pip install -r requirements.txt
+3. Ejecuta:                python app.py
+   Se abrira en http://127.0.0.1:5000
+
+NOVEDADES DE ESTA VERSION
+-------------------------
+CALIDAD DE JUGADAS ESTILO CHESS.COM
+  Cada jugada se clasifica automaticamente con una insignia sobre la casilla
+  de destino del tablero y en la lista de movimientos:
+    !!  Brillante        !  Genial          *  Mejor jugada
+    v   Excelente        v  Buena           ?! Imprecision
+    ?   Error            ?? Error grave     x  Ocasion perdida
+  La clasificacion usa la perdida de centipeones y de probabilidad de victoria,
+  detecta sacrificios, jugadas unicas y mates dejados escapar.
+
+PARTIDA EN VIVO
+  - Insignias de calidad tambien mientras juegas (analisis rapido tras cada jugada).
+  - Barra de evaluacion lateral y lista de capturas.
+  - Barra de herramientas: Deshacer (Ctrl+Z), Pista (H), Girar (F), Rendirse,
+    Tablas, Copiar PGN, Descargar PGN y Cargar posicion FEN.
+  - Flechas de la mejor jugada, resaltado de la ultima jugada y del jaque.
+  - Navegacion por la partida (flechas izquierda/derecha, Inicio/Fin).
+  - Sonidos, temas de tablero y anotaciones con clic derecho (marcas).
+
+ANALISIS DE PARTIDAS
+  - Analiza la partida actual, una del historial o un PGN pegado/archivo .pgn.
+  - Boton "Analizar N pendientes" en el Historial: analiza de una vez TODAS las
+    partidas importadas (o solo las que faltan), con barra de progreso, partida
+    actual y duracion estimada. Se puede cancelar y continua donde se quedo si
+    recargas la pagina. Al importar puedes marcar la casilla para analizarlas
+    automaticamente al terminar.
+  - Barra de progreso en tiempo real (analisis en segundo plano).
+  - Precision y ACPL por color, tabla de calidades y grafico de evaluacion.
+  - Al pulsar una jugada se muestra en el tablero con su insignia y, si fue un
+    error, una flecha verde con la mejor jugada.
+  - El ultimo analisis se recuerda al volver a abrir la app.
+
+CONFIGURACION DEL BOT (boton "Ajustes")
+  - Presets: Suave, Equilibrado, Agresivo, Implacable y Espejo puro.
+  - Tiempo de pensamiento, Skill Level (0-20), limite de ELO, concesion maxima,
+    aleatoriedad y numero de lineas candidatas (MultiPV).
+  - Hilos y memoria hash del motor.
+  - Personalidad: probabilidad de copiar tus jugadas, de contraatacar, complicar,
+    simplificar, profilaxis y variedad de aperturas.
+  - Interfaz: insignias, flechas, sonido y tema del tablero.
+
+PERFIL E HISTORIAL
+  - Importa tus partidas publicas de Chess.com (30 a 200).
+  - Perfil psicologico: agresividad, tactica, aperturas, finales y tiempo.
+  - Aperturas favoritas, aperturas nemesis y reglas de adaptacion del bot.
+  - Historial filtrable por resultado, color y ritmo; cada partida se puede
+    analizar con Stockfish y guardar su precision.
+
+BOTS DE OTROS PERFILES (IMITAR A UN RIVAL)
+  - En Jugar, el selector "Perfil que imita el bot" te deja enfrentarte a un bot
+    que copia a cualquier jugador importado: sus aperturas, primeras jugadas y
+    estilo, y ademas se adapta a ti.
+  - Para importar a un rival, en Importar Chess.com marca la casilla "Es otro
+    jugador: guardar como perfil de bot". No reemplaza tu perfil: se guarda
+    aparte y aparece en el selector.
+  - El bot abre con la primera jugada favorita real del rival (porcentaje de sus
+    partidas) y lo indica en su pensamiento con la etiqueta "imita a X".
+  - Ficha completa en la pestana Perfil: identidad, ratings, resultados,
+    precision, ADN de estilo, primeras jugadas, piezas que mas mueve,
+    rendimiento por fase, enroque, manias, aperturas, puntos debiles y todo lo
+    que el bot ha aprendido de esa persona.
+  - La radiografia profunda se calcula al importar (o al abrir su ficha por
+    primera vez) y queda guardada en el perfil.
+
+ATAJOS DE TECLADO
+  Flechas <- / -> mover por las jugadas; Inicio / Fin ir al principio o al final;
+  F girar tablero; H pista; Ctrl+Z deshacer.

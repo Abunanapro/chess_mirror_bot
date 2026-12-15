@@ -1,0 +1,27 @@
+{
+  "stockfish_path": "C:\\Users\\arnau\\Downloads\\chess_mirror_bot\\chess_mirror_bot\\stockfish-windows-x86-64-universal\\stockfish\\stockfish-windows-x86-64-universal.exe",
+  "last_username": "Abunana_nup",
+  "bot": {
+    "name": "ChessMirror Bot",
+    "think_time": 0.15,
+    "multipv": 4,
+    "skill_level": 3,
+    "use_elo_limit": true,
+    "elo_limit": 1320,
+    "threads": 0,
+    "hash_mb": 0,
+    "max_cp_drop": 180,
+    "randomness": 18.0,
+    "mirror_chance": 90.0,
+    "counter_chance": 20.0,
+    "complicate": false,
+    "simplify": true,
+    "prophylaxis": true,
+    "openings_variety": true,
+    "show_badges": true,
+    "show_arrows": true,
+    "sound": true,
+    "board_theme": "green",
+    "coach": true
+  }
+}

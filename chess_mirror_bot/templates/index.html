@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChessMirror AI · Bot Adaptativo</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra lateral izquierda estilo Chess.com -->
+    <aside class="left-rail">
+      <div class="brand-logo" title="App local independiente que usa la API pública de Chess.com">
+        <span class="pawn-badge"><img class="brand-piece" src="/static/pieces/neo/wn.png" alt="ChessMirror" /></span>
+        <span class="brand-text">Chess<span class="brand-accent">Mirror</span></span>
+      </div>
+
+      <nav class="rail-nav">
+        <button class="rail-btn active" data-tab="play">
+            <span class="rail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></span><span>Jugar vs Bot</span>
+        </button>
+        <button class="rail-btn" data-tab="analysis">
+          <span class="rail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></span><span>Análisis</span>
+        </button>
+        <button class="rail-btn" data-tab="profile">
+          <span class="rail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg></span><span>Perfil &amp; Copia</span>
+        </button>
+        <button class="rail-btn" data-tab="history">
+          <span class="rail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></span><span>Historial</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button id="btnOpenImport" class="rail-action-btn">Importar Chess.com</button>
+        <button id="btnOpenSettings" class="rail-action-btn secondary">⚙ Ajustes del Bot</button>
+        <button id="btnOpenSf" class="rail-action-btn secondary">
+          <span id="sfDot" class="status-dot off"></span>
+          <span id="sfStatusText">Stockfish</span>
+        </button>
+        <div class="disclaimer">Herramienta local independiente · API pública de Chess.com</div>
+      </div>
+    </aside>
+
+    <!-- Área central del tablero -->
+    <main class="board-stage">
+      <div class="board-and-eval">
+        <!-- Barra de evaluación -->
+        <div class="eval-bar-wrap" title="Evaluación de posición">
+          <div class="eval-bar">
+            <div id="evalBlackFill" class="eval-black" style="height: 50%;"></div>
+          </div>
+          <span id="evalLabel" class="eval-label">0.0</span>
+        </div>
+
+        <!-- Columna del tablero -->
+        <div class="board-column">
+          <!-- Banner jugador superior -->
+          <div class="player-bar top-player" id="topPlayerBar">
+            <div class="player-id">
+              <div class="avatar-box bot-avatar" id="topAvatar">🤖</div>
+              <div>
+                <div class="player-name" id="topName">ChessMirror Bot</div>
+                <div class="player-sub" id="topSub">Adaptado a tu estilo</div>
+              </div>
+            </div>
+            <div class="captured-row" id="topCaptured"></div>
+          </div>
+
+          <!-- Tablero 8x8 -->
+          <div class="chessboard-container" id="boardContainer">
+            <div id="chessboard" class="chessboard theme-green"></div>
+            <svg id="arrowLayer" class="arrow-layer" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
+            <!-- Modal de coronación -->
+            <div id="promoModal" class="promo-overlay hidden">
+              <div class="promo-box" id="promoChoices"></div>
+            </div>
+          </div>
+
+          <!-- Banner jugador inferior -->
+          <div class="player-bar bottom-player" id="bottomPlayerBar">
+            <div class="player-id">
+              <div class="avatar-box user-avatar" id="bottomAvatar">👤</div>
+              <div>
+                <div class="player-name" id="bottomName">Jugador Local</div>
+                <div class="player-sub" id="bottomSub">Importa tu usuario de Chess.com</div>
+              </div>
+            </div>
+            <div class="captured-row" id="bottomCaptured"></div>
+          </div>
+
+          <!-- Barra de herramientas del tablero -->
+          <div class="board-toolbar">
+            <button id="btnUndo" class="tool-btn" title="Deshacer jugada (Ctrl+Z)">↩<span>Deshacer</span></button>
+            <button id="btnHint" class="tool-btn" title="Pista de Stockfish (H)">💡<span>Pista</span></button>
+            <button id="btnFlip" class="tool-btn" title="Girar tablero (F)">⇅<span>Girar</span></button>
+            <button id="btnResign" class="tool-btn" title="Rendirse">🏳<span>Rendirse</span></button>
+            <button id="btnDraw" class="tool-btn" title="Tablas acordadas">½<span>Tablas</span></button>
+            <button id="btnCopyPgn" class="tool-btn" title="Copiar PGN">📋<span>Copiar PGN</span></button>
+            <button id="btnDownloadPgn" class="tool-btn" title="Descargar PGN">⬇<span>PGN</span></button>
+            <button id="btnLoadFen" class="tool-btn" title="Cargar posición FEN">📂<span>FEN</span></button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Panel derecho con pestañas -->
+    <aside class="right-panel">
+      <!-- Burbuja del Bot -->
+      <div class="bot-coach-box">
+        <div class="coach-avatar">🧠</div>
+        <div class="coach-bubble" id="botThought">
+          Importa tu historial de Chess.com para que aprenda tus aperturas, errores y estilo, o empieza a jugar ya mismo.
+        </div>
+      </div>
+
+      <!-- Pestaña 1: Partida en vivo -->
+      <section id="tab-play" class="tab-panel active">
+        <div class="panel-header-tabs">
+          <span class="panel-title">Nueva Partida &amp; Control</span>
+          <button id="btnFlipBoard" class="icon-btn" title="Girar tablero">⇅</button>
+        </div>
+
+        <div class="config-grid">
+          <div class="field">
+            <label>Estrategia del Bot</label>
+            <select id="selMode">
+              <option value="adaptive">Adaptativo Total (Copia + Contraataque)</option>
+              <option value="mirror">Modo Espejo (Te copia tus jugadas)</option>
+              <option value="counter">Anti-Estilo (Explota tus debilidades)</option>
+              <option value="ruthless">Implacable (Stockfish puro)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Perfil que imita el bot</label>
+            <select id="selBotProfile" title="Elige de quién copia el estilo, las aperturas y las jugadas">
+              <option value="">Tu perfil (adaptado a ti)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Fuerza</label>
+              <select id="selStrength">
+                <option value="match">Igualada a tu ELO</option>
+                <option value="hard">Desafiante (+250 ELO)</option>
+                <option value="max">Máxima potencia</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Juegas con</label>
+              <select id="selColor">
+                <option value="white">Blancas</option>
+                <option value="black">Negras</option>
+                <option value="random">Aleatorio</option>
+              </select>
+            </div>
+          </div>
+          <button id="btnNewGame" class="btn-primary">Jugar Nueva Partida</button>
+
+          <div class="switch-row">
+            <label class="switch-item"><input type="checkbox" id="chkCoach" checked /> Calidad en vivo</label>
+            <label class="switch-item"><input type="checkbox" id="chkBadges" checked /> Insignias</label>
+            <label class="switch-item"><input type="checkbox" id="chkArrows" checked /> Flechas</label>
+            <label class="switch-item"><input type="checkbox" id="chkSound" checked /> Sonido</label>
+          </div>
+        </div>
+
+        <div class="botfight-box">
+          <div class="botfight-head">
+            <h4>⚔ Combate entre dos bots</h4>
+            <span class="muted-small">Cada bot imita su perfil y explota las debilidades del otro</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Blancas</label>
+              <select id="selFightWhite" title="Bot que juega con blancas"></select>
+            </div>
+            <div class="field">
+              <label>Negras</label>
+              <select id="selFightBlack" title="Bot que juega con negras"></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Velocidad</label>
+              <select id="selFightSpeed">
+                <option value="fast">Rápida</option>
+                <option value="normal" selected>Normal</option>
+                <option value="slow">Pausada</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button id="btnFightStart" class="btn-primary small">Empezar combate</button>
+            </div>
+          </div>
+          <button id="btnFightStop" class="btn-small-danger hidden">Detener combate</button>
+          <div id="fightStatus" class="fight-status"></div>
+        </div>
+
+        <div class="moves-header">
+          <span>Movimientos</span>
+          <button id="btnAnalyzeLive" class="btn-small-accent">Analizar esta partida</button>
+        </div>
+        <div id="liveMovesList" class="moves-list"></div>
+
+        <div class="replay-bar">
+          <button id="btnPrevMove" class="replay-btn">◀</button>
+          <button id="btnNextMove" class="replay-btn">▶</button>
+          <button id="btnLastMove" class="replay-btn">⏭ Volver al vivo</button>
+        </div>
+
+        <div id="engineLinesBox" class="engine-lines hidden"></div>
+      </section>
+
+      <!-- Pestaña 2: Análisis -->
+      <section id="tab-analysis" class="tab-panel">
+        <div class="panel-header-tabs">
+          <span class="panel-title">Análisis &amp; Calidad de Jugadas</span>
+        </div>
+
+        <div class="config-grid compact">
+          <div class="field">
+            <label>Partida a analizar</label>
+            <select id="selAnalysisSource">
+              <option value="live">Partida actual</option>
+              <option value="history">Partida del historial</option>
+              <option value="manual">PGN pegado / archivo</option>
+            </select>
+          </div>
+          <div class="field hidden" id="analysisGameField">
+            <label>Partida importada</label>
+            <select id="selAnalysisGame"></select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Profundidad</label>
+              <select id="selAnalysisSpeed">
+                <option value="0.06">Rápida (rápido)</option>
+                <option value="0.15" selected>Equilibrada</option>
+                <option value="0.3">Profunda</option>
+                <option value="0.6">Muy profunda</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button id="btnStartAnalysis" class="btn-primary small">Analizar</button>
+            </div>
+          </div>
+          <div class="progress-wrap hidden" id="analysisProgressWrap">
+            <div class="progress-track"><div id="analysisProgress" class="progress-fill"></div></div>
+            <div id="analysisProgressText" class="progress-text">Preparando análisis…</div>
+          </div>
+        </div>
+
+        <div id="analysisSummaryBox" class="analysis-summary hidden"></div>
+        <div id="countsTableBox" class="counts-table hidden"></div>
+        <div id="evalGraphWrap" class="eval-graph-wrap hidden">
+          <canvas id="evalGraphCanvas" width="340" height="80"></canvas>
+        </div>
+        <div id="reviewMovesBox" class="moves-list hidden"></div>
+        <div id="reviewControls" class="replay-bar hidden">
+          <button id="revFirst" class="replay-btn">⏮</button>
+          <button id="revPrev" class="replay-btn">◀</button>
+          <button id="revNext" class="replay-btn">▶</button>
+          <button id="revLast" class="replay-btn">⏭</button>
+          <button id="revClose" class="replay-btn">Cerrar</button>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="move-badge badge-brilliant tiny">!!</span>Brillante</span>
+          <span class="legend-item"><span class="move-badge badge-great tiny">!</span>Genial</span>
+          <span class="legend-item"><span class="move-badge badge-best tiny">★</span>Mejor</span>
+          <span class="legend-item"><span class="move-badge badge-excellent tiny">✓</span>Excelente</span>
+          <span class="legend-item"><span class="move-badge badge-good tiny">✓</span>Buena</span>
+          <span class="legend-item"><span class="move-badge badge-inaccuracy tiny">?!</span>Imprecisión</span>
+          <span class="legend-item"><span class="move-badge badge-mistake tiny">?</span>Error</span>
+          <span class="legend-item"><span class="move-badge badge-blunder tiny">??</span>Error grave</span>
+          <span class="legend-item"><span class="move-badge badge-miss tiny">✗</span>Ocasión perdida</span>
+        </div>
+      </section>
+
+      <!-- Pestaña 3: Perfil & Adaptación -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="panel-header-tabs">
+          <span class="panel-title">Tu Perfil &amp; Cómo se Adapta el Bot</span>
+        </div>
+        <div class="profile-actions">
+          <button id="btnRefreshProfile" class="btn-small-accent">Actualizar datos</button>
+          <button id="btnDeleteProfile" class="btn-small-danger">Borrar perfil</button>
+        </div>
+
+        <div class="stat-card spy-card">
+          <div class="spy-head">
+            <h4>🕵 Ficha del perfil que copia el bot</h4>
+            <button id="btnRefreshSpy" class="btn-small-accent small">Recargar</button>
+          </div>
+          <select id="selSpyProfile" class="spy-select" title="Perfil del que quieres ver la ficha completa"></select>
+          <div id="spyProfileContent" class="spy-content">
+            <div class="empty-state">
+              Importa el perfil de un rival con la casilla «guardar como perfil de bot» para ver aquí toda su información.
+            </div>
+          </div>
+        </div>
+
+        <div id="profileContent" class="scroll-content">
+          <div class="empty-state">
+            Pulsa <strong>Importar Chess.com</strong> en la barra izquierda para analizar tus partidas y crear tu perfil psicológico de juego.
+          </div>
+        </div>
+      </section>
+
+      <!-- Pestaña 4: Historial -->
+      <section id="tab-history" class="tab-panel">
+        <div class="panel-header-tabs">
+          <span class="panel-title">Historial de Partidas</span>
+          <span id="historyCount" class="muted-small"></span>
+        </div>
+
+        <div class="bulk-box">
+          <div class="bulk-row">
+            <button id="btnAnalyzeAll" class="btn-primary small">Analizar todas</button>
+            <select id="selBulkSpeed" title="Tiempo de análisis por jugada">
+              <option value="0.03">Muy rápida</option>
+              <option value="0.05" selected>Rápida</option>
+              <option value="0.12">Normal</option>
+            </select>
+          </div>
+          <label class="switch-item block">
+            <input type="checkbox" id="chkOnlyPending" checked />
+            Solo las partidas que faltan por analizar
+          </label>
+          <div id="bulkHint" class="bulk-hint"></div>
+          <div id="bulkProgressWrap" class="progress-wrap hidden">
+            <div class="progress-track"><div id="bulkProgress" class="progress-fill"></div></div>
+            <div id="bulkProgressText" class="progress-text"></div>
+            <button id="btnCancelBulk" class="btn-small-danger">Cancelar análisis</button>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <select id="selFilterResult">
+            <option value="all">Todos los resultados</option>
+            <option value="w">Victorias</option>
+            <option value="l">Derrotas</option>
+            <option value="d">Tablas</option>
+          </select>
+          <select id="selFilterColor">
+            <option value="all">Ambos colores</option>
+            <option value="white">Con blancas</option>
+            <option value="black">Con negras</option>
+          </select>
+          <select id="selFilterTime">
+            <option value="all">Todo ritmo</option>
+            <option value="bullet">Bullet</option>
+            <option value="blitz">Blitz</option>
+            <option value="rapid">Rapid</option>
+            <option value="daily">Daily</option>
+          </select>
+        </div>
+
+        <div id="gamesHistoryList" class="scroll-content">
+          <div class="empty-state">No hay partidas importadas todavía.</div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Modal Importar Chess.com -->
+  <div id="importModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Importar historial desde Chess.com</h3>
+      <p class="modal-desc">Usa la API pública oficial de Chess.com. Solo necesitas tu usuario.</p>
+      <div class="field">
+        <label>Usuario de Chess.com</label>
+        <input id="inpUsername" type="text" placeholder="Ej: Hikaru, MagnusCarlsen o tu usuario" />
+      </div>
+      <div class="field">
+        <label>Partidas recientes a analizar</label>
+        <select id="inpLimit">
+          <option value="30">Últimas 30 partidas (Rápido)</option>
+          <option value="60" selected>Últimas 60 partidas (Recomendado)</option>
+          <option value="120">Últimas 120 partidas</option>
+          <option value="200">Últimas 200 partidas</option>
+        </select>
+      </div>
+      <label class="switch-item block" style="margin-bottom:8px;">
+        <input type="checkbox" id="chkAutoAnalyze" />
+        Analizar todas las partidas al terminar (tarda varios minutos)
+      </label>
+      <label class="switch-item block" style="margin-bottom:8px;">
+        <input type="checkbox" id="chkImportAsBot" />
+        Es otro jugador: guardar como perfil de bot (no reemplaza tu perfil)
+      </label>
+      <div id="importError" class="error-msg hidden"></div>
+      <div class="modal-actions">
+        <button id="btnCancelImport" class="btn-secondary">Cancelar</button>
+        <button id="btnDoImport" class="btn-primary">Descargar y Aprender</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajustes del Bot -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <h3>⚙ Ajustes del Bot y del Motor</h3>
+      <div class="settings-scroll">
+        <div class="settings-section">
+          <h4>Presets de personalidad</h4>
+          <div class="preset-row">
+            <button class="preset-btn" data-preset="suave">😇 Suave</button>
+            <button class="preset-btn" data-preset="equilibrado">⚖ Equilibrado</button>
+            <button class="preset-btn" data-preset="agresivo">🔥 Agresivo</button>
+            <button class="preset-btn" data-preset="implacable">💀 Implacable</button>
+            <button class="preset-btn" data-preset="espejo">🪞 Espejo puro</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>Motor Stockfish</h4>
+          <div class="field">
+            <label>Ruta al ejecutable</label>
+            <input id="inpSfPath" type="text" placeholder="C:\ruta\stockfish-windows-x86-64-avx2.exe" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Hilos (0 = auto)</label>
+              <input id="inpThreads" type="number" min="0" max="128" value="0" />
+            </div>
+            <div class="field">
+              <label>Memoria hash MB (0 = auto)</label>
+              <input id="inpHash" type="number" min="0" max="4096" value="0" />
+            </div>
+          </div>
+          <div id="sfError" class="error-msg hidden"></div>
+          <button id="btnSaveSf" class="btn-secondary small">Conectar Stockfish</button>
+        </div>
+
+        <div class="settings-section">
+          <h4>Fuerza del bot</h4>
+          <div class="field">
+            <label>Nombre del bot</label>
+            <input id="inpBotName" type="text" maxlength="40" value="ChessMirror Bot" />
+          </div>
+          <div class="slider-field">
+            <label>Tiempo de pensamiento: <strong id="lblThink">0.40</strong> s</label>
+            <input id="rngThink" type="range" min="0.05" max="3" step="0.05" value="0.4" />
+          </div>
+          <div class="slider-field">
+            <label>Skill Level del motor: <strong id="lblSkill">20</strong> / 20</label>
+            <input id="rngSkill" type="range" min="0" max="20" step="1" value="20" />
+          </div>
+          <label class="switch-item block"><input type="checkbox" id="chkEloLimit" /> Limitar fuerza por ELO</label>
+          <div class="slider-field">
+            <label>ELO objetivo: <strong id="lblElo">1800</strong></label>
+            <input id="rngElo" type="range" min="1320" max="3190" step="10" value="1800" />
+          </div>
+          <div class="slider-field">
+            <label>Concesión máxima (0 = automática): <strong id="lblCpDrop">0</strong> cp</label>
+            <input id="rngCpDrop" type="range" min="0" max="400" step="5" value="0" />
+          </div>
+          <div class="slider-field">
+            <label>Aleatoriedad: <strong id="lblRandom">6</strong></label>
+            <input id="rngRandom" type="range" min="0" max="60" step="1" value="6" />
+          </div>
+          <div class="slider-field">
+            <label>Líneas candidatas (MultiPV): <strong id="lblMultipv">5</strong></label>
+            <input id="rngMultipv" type="range" min="1" max="8" step="1" value="5" />
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>Personalidad adaptativa</h4>
+          <div class="slider-field">
+            <label>Probabilidad de copiarte: <strong id="lblMirror">35</strong> %</label>
+            <input id="rngMirror" type="range" min="0" max="100" step="5" value="35" />
+          </div>
+          <div class="slider-field">
+            <label>Probabilidad de contraatacar: <strong id="lblCounter">45</strong> %</label>
+            <input id="rngCounter" type="range" min="0" max="100" step="5" value="45" />
+          </div>
+          <div class="switch-row column">
+            <label class="switch-item"><input type="checkbox" id="chkComplicate" checked /> Complicar si fallas tácticamente</label>
+            <label class="switch-item"><input type="checkbox" id="chkSimplify" checked /> Simplificar si flojeas en finales</label>
+            <label class="switch-item"><input type="checkbox" id="chkProphylaxis" checked /> Profilaxis ante tu agresividad</label>
+            <label class="switch-item"><input type="checkbox" id="chkVariety" checked /> Variedad en aperturas</label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>Interfaz</h4>
+          <div class="switch-row column">
+            <label class="switch-item"><input type="checkbox" id="chkShowBadges" checked /> Mostrar insignias de calidad</label>
+            <label class="switch-item"><input type="checkbox" id="chkShowArrows" checked /> Mostrar flechas de jugadas</label>
+            <label class="switch-item"><input type="checkbox" id="chkSoundSetting" checked /> Sonidos</label>
+          </div>
+          <div class="field">
+            <label>Tema del tablero</label>
+            <select id="selTheme">
+              <option value="green">Verde clásico</option>
+              <option value="brown">Madera</option>
+              <option value="blue">Azul</option>
+              <option value="gray">Gris</option>
+              <option value="purple">Púrpura</option>
+              <option value="night">Nocturno</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="settingsError" class="error-msg hidden"></div>
+      <div class="modal-actions">
+        <button id="btnCancelSettings" class="btn-secondary">Cerrar</button>
+        <button id="btnSaveSettings" class="btn-primary">Guardar ajustes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cargar FEN -->
+  <div id="fenModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Cargar posición (FEN)</h3>
+      <p class="modal-desc">Pega un FEN para empezar a jugar desde esa posición. El turno lo marca el FEN.</p>
+      <div class="field">
+        <label>FEN</label>
+        <input id="inpFen" type="text" placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" />
+      </div>
+      <div id="fenError" class="error-msg hidden"></div>
+      <div class="modal-actions">
+        <button id="btnCancelFen" class="btn-secondary">Cancelar</button>
+        <button id="btnStartFen" class="btn-primary">Empezar desde FEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal PGN manual -->
+  <div id="pgnModal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <h3>Analizar un PGN</h3>
+      <p class="modal-desc">Pega el PGN o carga un archivo .pgn para revisarlo con insignias de calidad.</p>
+      <div class="field">
+        <label>Archivo .pgn</label>
+        <input id="inpPgnFile" type="file" accept=".pgn,text/plain" />
+      </div>
+      <div class="field">
+        <label>o pega el PGN aquí</label>
+        <textarea id="inpPgnText" rows="8" placeholder='[Event "..."] 1. e4 e5 2. Nf3 Nc6 ...'></textarea>
+      </div>
+      <div id="pgnError" class="error-msg hidden"></div>
+      <div class="modal-actions">
+        <button id="btnCancelPgn" class="btn-secondary">Cancelar</button>
+        <button id="btnAnalyzePgn" class="btn-primary">Analizar PGN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
